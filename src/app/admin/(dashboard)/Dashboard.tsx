@@ -269,7 +269,7 @@ function NameRow({ entry, position, disabled, onRemove }: { entry: Entry; positi
       <TableCell className="pr-3 text-right whitespace-nowrap">
         {editing ? (
           <>
-            <Button variant="ghost" size="icon-sm" disabled={saving} aria-label="Save name" onClick={save}>
+            <Button variant="ghost" size="icon-sm" disabled={saving} aria-label="Save name" onClick={save} className="text-primary hover:bg-primary/10 hover:text-primary">
               <Check />
             </Button>
             <Button variant="ghost" size="icon-sm" disabled={saving} aria-label="Cancel editing" onClick={() => setEditing(false)} className="text-muted-foreground">
@@ -278,10 +278,10 @@ function NameRow({ entry, position, disabled, onRemove }: { entry: Entry; positi
           </>
         ) : (
           <>
-            <Button variant="ghost" size="icon-sm" disabled={disabled} aria-label={`Edit ${entry.name}`} onClick={edit} className="text-muted-foreground hover:text-foreground">
+            <Button variant="ghost" size="icon-sm" disabled={disabled} aria-label={`Edit ${entry.name}`} onClick={edit} className="text-muted-foreground hover:bg-primary/10 hover:text-primary">
               <Pencil />
             </Button>
-            <Button variant="ghost" size="icon-sm" disabled={disabled} aria-label={`Remove ${entry.name}`} onClick={onRemove} className="text-muted-foreground hover:text-destructive">
+            <Button variant="ghost" size="icon-sm" disabled={disabled} aria-label={`Remove ${entry.name}`} onClick={onRemove} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
               <Trash2 />
             </Button>
           </>

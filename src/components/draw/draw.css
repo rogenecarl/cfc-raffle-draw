@@ -34,6 +34,8 @@
 @keyframes d-shine { to { transform: translateX(100%); } }
 .draw-root .name { position: relative; font: 900 160px/1.05 var(--font-outfit), sans-serif; color: #0b1b4d; white-space: nowrap; letter-spacing: -.01em; }
 .draw-root .name.ph { color: #b7c6e6; }
+.draw-root .name.fadein { animation: d-fadein .6s ease-out; }
+@keyframes d-fadein { from { opacity: 0; transform: translateY(12%); } }
 .draw-root .name.tick { animation: d-slide .08s ease-out; }
 @keyframes d-slide { from { transform: translateY(-40%); opacity: .25; } }
 .draw-root .win .name { color: #1d4ed8; animation: d-pop .7s cubic-bezier(.3,1.8,.5,1); }

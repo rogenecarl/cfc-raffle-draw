@@ -24,6 +24,7 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
   const [drawer, setDrawer] = useState(false);
   const [duration, setDuration] = useState(5000);
   const [sound, setSound] = useState(true);
+  const [voice, setVoice] = useState(true);
 
   const nameRef = useRef<HTMLDivElement>(null);
   const faceRef = useRef<HTMLDivElement>(null);
@@ -32,14 +33,17 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
   const closeRef = useRef<HTMLButtonElement>(null);
   const busyRef = useRef(false);
   const audioRef = useRef<AudioContext | null>(null);
+  const noiseRef = useRef<AudioBuffer | null>(null);
   const partsRef = useRef<Particle[]>([]);
   const rafRef = useRef(0);
   const reduceRef = useRef(false);
 
-  const eligible = useMemo(() => {
+  // People who can still win.
+  const remaining = useMemo(() => {
     const won = new Set(winners.map((w) => w.name.toLowerCase()));
-    return names.filter((n) => !won.has(n.toLowerCase())).length;
+    return names.filter((n) => !won.has(n.toLowerCase()));
   }, [names, winners]);
+  const eligible = remaining.length;
 
   /* ---------- preferences (this browser only) ---------- */
   useEffect(() => {
@@ -50,12 +54,18 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
       const p = JSON.parse(localStorage.getItem("cfc-draw-prefs") || "{}");
       if (p.duration) setDuration(p.duration);
       if (typeof p.sound === "boolean") setSound(p.sound);
+      if (typeof p.voice === "boolean") setVoice(p.voice);
       /* eslint-enable react-hooks/set-state-in-effect */
     } catch {}
   }, []);
   useEffect(() => {
-    try { localStorage.setItem("cfc-draw-prefs", JSON.stringify({ duration, sound })); } catch {}
-  }, [duration, sound]);
+    try { localStorage.setItem("cfc-draw-prefs", JSON.stringify({ duration, sound, voice })); } catch {}
+  }, [duration, sound, voice]);
+
+  // Chrome loads its voice list lazily; ask early so it's ready for the first winner.
+  useEffect(() => {
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.getVoices();
+  }, []);
 
   /* ---------- name sizing + marquee lights ---------- */
   const setName = useCallback((text: string, placeholder = false) => {
@@ -90,6 +100,23 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
     return () => ro.disconnect();
   }, [setName]);
 
+  /* ---------- waiting: gently cycle through the names still in the draw ---------- */
+  useEffect(() => {
+    if (phase !== "idle" || busy) return;
+    if (!remaining.length) {
+      setName(names.length ? "All names drawn" : "No names yet", true);
+      return;
+    }
+    const el = nameRef.current;
+    const show = () => {
+      setName(remaining[anyIndex(remaining.length)], true);
+      if (el && !reduceRef.current) { el.classList.remove("fadein"); void el.offsetWidth; el.classList.add("fadein"); }
+    };
+    show();
+    const t = setInterval(show, 1500);
+    return () => { clearInterval(t); el?.classList.remove("fadein"); };
+  }, [phase, busy, remaining, names.length, setName]);
+
   /* ---------- sound ---------- */
   const tone = useCallback((f: number, d: number, type: OscillatorType = "square", vol = 0.05) => {
     if (!sound) return;
@@ -106,6 +133,59 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
   const fanfare = useCallback(() => {
     [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => tone(f, 0.45, "triangle", 0.12), i * 110));
   }, [tone]);
+
+  /** A crowd clapping: a few hundred short filtered noise bursts that swell, then fade. */
+  const applause = useCallback(() => {
+    if (!sound) return;
+    try {
+      const ac = (audioRef.current ??= new AudioContext());
+      let noise = noiseRef.current;
+      if (!noise) {
+        noise = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.3), ac.sampleRate);
+        const d = noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        noiseRef.current = noise;
+      }
+      const out = ac.createGain();
+      out.gain.value = 0.8;
+      out.connect(ac.destination);
+      const t0 = ac.currentTime + 0.12, dur = 3.4;
+      for (let i = 0; i < 320; i++) {
+        const at = Math.random() ** 0.85 * dur;
+        // Swell in over 0.4s, hold, then fade over the last 45%.
+        const level = Math.min(1, at / 0.4) * Math.max(0, 1 - Math.max(0, at - dur * 0.55) / (dur * 0.45));
+        if (level <= 0.01) continue;
+        const start = t0 + at;
+        const src = ac.createBufferSource();
+        src.buffer = noise;
+        const band = ac.createBiquadFilter();
+        band.type = "bandpass";
+        band.frequency.value = 800 + Math.random() * 2000;
+        band.Q.value = 0.8 + Math.random() * 1.2;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime((0.2 + Math.random() * 0.35) * level, start + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.05 + Math.random() * 0.05);
+        src.connect(band).connect(g).connect(out);
+        src.start(start, Math.random() * 0.18, 0.11);
+      }
+    } catch {}
+  }, [sound]);
+
+  /** Reads "Congratulations, <name>!" aloud with the device's built-in voice. */
+  const announce = useCallback((name: string) => {
+    if (!voice || typeof speechSynthesis === "undefined") return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(`Congratulations, ${name}!`);
+      const voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en"));
+      // Prefer the more natural-sounding voices when the device has them.
+      u.voice = voices.find((v) => /natural|neural|google|samantha|aria|jenny|zira/i.test(v.name)) ?? voices[0] ?? null;
+      u.rate = 0.95;
+      u.pitch = 1.05;
+      setTimeout(() => speechSynthesis.speak(u), 650); // after the fanfare's first notes
+    } catch {}
+  }, [voice]);
 
   /* ---------- confetti ---------- */
   useEffect(() => {
@@ -173,13 +253,15 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
       setName(r.winner.name);
       setPhase("win");
       fanfare();
+      applause();
+      announce(r.winner.name);
       burst();
     } else {
       setName(PLACEHOLDER, true);
       setPhase("idle");
     }
     return r;
-  }, [names, setName, tone, fanfare, burst]);
+  }, [names, setName, tone, fanfare, applause, announce, burst]);
 
   const draw = useCallback(async () => {
     if (busyRef.current || eligible === 0) return;
@@ -244,7 +326,9 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
           <div className={`frame ${phase}`}>
             <div className="lights" ref={lightsRef} />
             <div className="face" ref={faceRef}>
-              <div className={`label${label.err ? " err" : ""}`} aria-live="polite">{label.text}</div>
+              <div className={`label${label.err ? " err" : ""}`} aria-live="polite">
+                {label.text || (phase === "idle" && eligible > 0 ? "Press Draw to begin" : "")}
+              </div>
               <div className="name ph" ref={nameRef}>{PLACEHOLDER}</div>
             </div>
           </div>
@@ -277,7 +361,8 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
               <option value={8000}>Long (8s)</option>
             </select>
           </div>
-          <label className="chk"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Sound effects</label>
+          <label className="chk"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Sound effects and applause</label>
+          <label className="chk"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /> Say &quot;Congratulations&quot; and the winner&apos;s name</label>
           <p style={{ color: "#4a5a86", fontSize: 13, margin: "6px 0 0" }}>Shortcuts: Space or Enter to draw, F for full screen, S for settings.</p>
         </section>
 
