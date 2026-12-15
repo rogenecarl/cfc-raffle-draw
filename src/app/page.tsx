@@ -1,69 +1,52 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { Suspense } from "react";
+import AdminBar from "@/components/AdminBar";
+import { createRaffle } from "@/app/actions";
+import { requireAdmin } from "@/lib/auth";
+import { listRaffles } from "@/lib/queries";
+
+async function Raffles() {
+  await requireAdmin();
+  const rs = await listRaffles();
+  if (!rs.length) return <p className="empty">No raffles yet. Create your first one above.</p>;
+  return (
+    <div className="raffles">
+      {rs.map((r) => (
+        <div key={r.id} className="card raffle">
+          <h3>{r.name}</h3>
+          <p className="muted small" style={{ margin: "0 0 14px" }}>
+            Created {r.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+          </p>
+          <div className="stats" style={{ marginBottom: 16 }}>
+            <div className="stat"><b>{r.entries}</b><span>Total names</span></div>
+            <div className="stat"><b>{r.winners}</b><span>Winners</span></div>
+          </div>
+          <div className="row">
+            <Link className="btn" href={`/raffles/${r.id}`}>Manage names</Link>
+            <Link className="btn primary" href={`/draw/${r.id}`}>Open draw</Link>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <AdminBar />
+      <main className="wrap">
+        <div className="row between">
+          <h1>Raffles</h1>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        <form action={createRaffle} className="card row">
+          <input type="text" name="name" placeholder="New raffle name, e.g. Christmas Party 2026" aria-label="New raffle name" maxLength={80} style={{ flex: "1 1 260px" }} />
+          <button className="btn primary">Create raffle</button>
+        </form>
+        <Suspense fallback={<p className="muted">Loading raffles…</p>}>
+          <Raffles />
+        </Suspense>
       </main>
-    </div>
+    </>
   );
 }

@@ -1,0 +1,70 @@
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+.draw-root { position: fixed; inset: 0; overflow: clip; color: #fff; font-family: var(--font-outfit), system-ui, sans-serif; background: radial-gradient(ellipse 70% 60% at 50% 45%, #2f6bff 0, #1d4ed8 35%, #0a2a8f 80%, #061a5e 100%); }
+.draw-root .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.14) 1.5px, transparent 1.6px); background-size: 28px 28px; -webkit-mask: radial-gradient(ellipse at 50% 45%, transparent 25%, #000 75%); mask: radial-gradient(ellipse at 50% 45%, transparent 25%, #000 75%); pointer-events: none; }
+.draw-root .beam { position: absolute; left: 50%; top: -20vh; width: 90vw; height: 140vh; transform: translateX(-50%); background: conic-gradient(from 160deg at 50% 0, transparent 0 10deg, rgba(186,230,253,.16) 20deg, transparent 30deg); pointer-events: none; opacity: .6; transition: opacity .4s; }
+.draw-root.is-rolling .beam { opacity: 1; animation: d-sweep 1.2s ease-in-out infinite alternate; }
+@keyframes d-sweep { from { transform: translateX(-50%) rotate(-8deg); } to { transform: translateX(-50%) rotate(8deg); } }
+.draw-root canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+.draw-root .top { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; z-index: 6; }
+.draw-root .top a, .draw-root .icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; border: 0; cursor: pointer; padding: 0; }
+.draw-root .top-left { left: 14px; right: auto; }
+.draw-root .icon svg { width: 26px; height: 26px; }
+.draw-root .icon:hover { background: rgba(255,255,255,.22); }
+
+.draw-root .stage { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(18px, 4.5vh, 48px); padding: 64px 3vw 24px; text-align: center; }
+.draw-root h1 { font: 900 clamp(40px, 6.5vw, 104px)/1 var(--font-outfit), sans-serif; margin: 0; letter-spacing: -.02em; color: #fff; text-shadow: 0 .06em 0 #0a2470, 0 0 40px rgba(125,211,252,.45); }
+.draw-root h1 span { color: #7dd3fc; }
+
+.draw-root .frame-wrap { width: min(96vw, 1700px); filter: drop-shadow(0 24px 40px rgba(2,10,50,.5)); }
+.draw-root .frame-wrap:has(.win) { filter: drop-shadow(0 0 40px rgba(125,211,252,.9)) drop-shadow(0 24px 40px rgba(2,10,50,.5)); }
+.draw-root .frame { position: relative; display: grid; height: clamp(190px, 38vh, 460px); --f: clamp(24px, 2.6vw, 44px); --r: clamp(18px, 2vw, 34px); --p: 2.4s; padding: var(--f); border-radius: var(--r); background: conic-gradient(from var(--a), #1e3a8a, #2563eb 15%, #7dd3fc 25%, #fff 28%, #7dd3fc 31%, #2563eb 42%, #1e3a8a 50%, #2563eb 65%, #7dd3fc 75%, #fff 78%, #7dd3fc 81%, #2563eb 92%, #1e3a8a); animation: d-rot 8s linear infinite; box-shadow: inset 0 0 0 3px rgba(255,255,255,.3), 0 12px 0 #0a1f6b; }
+.draw-root .frame.rolling { --p: .6s; animation-duration: 1.4s; }
+@keyframes d-rot { to { --a: 360deg; } }
+.draw-root .lights { position: absolute; inset: calc(var(--f) / 2); pointer-events: none; z-index: 1; }
+.draw-root .lights i { position: absolute; width: clamp(8px, .75vw, 13px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: #bfdbfe; opacity: .5; animation: d-chase var(--p) linear infinite; animation-delay: calc((6 - var(--d)) * var(--p) / -6); }
+@keyframes d-chase { 0%, 16% { opacity: 1; background: #fff; box-shadow: 0 0 10px 3px #7dd3fc; } 17%, 100% { opacity: .5; background: #bfdbfe; box-shadow: none; } }
+.draw-root .win .lights i { animation: d-flash .3s steps(1) infinite; animation-delay: 0s; }
+@keyframes d-flash { 50% { opacity: 1; background: #fff; box-shadow: 0 0 12px 4px #7dd3fc; } }
+
+.draw-root .face { position: relative; display: grid; place-items: center; overflow: hidden; padding: 0 3vw; border-radius: calc(var(--r) * .6); box-shadow: inset 0 4px 12px rgba(10,31,107,.25); background: linear-gradient(180deg, #fff 60%, #eaf2ff); }
+.draw-root .face::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(125,211,252,.35) 50%, transparent 70%); transform: translateX(-100%); }
+.draw-root .rolling .face::before { animation: d-shine .9s linear infinite; }
+@keyframes d-shine { to { transform: translateX(100%); } }
+.draw-root .name { position: relative; font: 900 160px/1.05 var(--font-outfit), sans-serif; color: #0b1b4d; white-space: nowrap; letter-spacing: -.01em; }
+.draw-root .name.ph { color: #b7c6e6; }
+.draw-root .name.tick { animation: d-slide .08s ease-out; }
+@keyframes d-slide { from { transform: translateY(-40%); opacity: .25; } }
+.draw-root .win .name { color: #1d4ed8; animation: d-pop .7s cubic-bezier(.3,1.8,.5,1); }
+@keyframes d-pop { from { transform: scale(.5); } }
+.draw-root .label { position: absolute; top: clamp(8px, 2.2vh, 22px); left: 0; right: 0; font: 800 clamp(15px, 1.7vw, 28px) var(--font-outfit); color: #3b82f6; }
+.draw-root .label.err { color: #c8102e; }
+
+.draw-root .controls { display: flex; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 90px); flex-wrap: wrap; width: min(96vw, 1700px); }
+.draw-root .stat { min-width: clamp(140px, 14vw, 240px); text-align: center; }
+.draw-root .stat b { display: block; font: 900 clamp(44px, 5.4vw, 96px)/1 var(--font-outfit); font-variant-numeric: tabular-nums; }
+.draw-root .stat span { font: 700 clamp(16px, 1.5vw, 26px) var(--font-outfit); color: #7dd3fc; }
+.draw-root .draw-btn { background: #fff; color: #1d4ed8; font: 900 clamp(26px, 2.6vw, 44px) var(--font-outfit); padding: .32em 2.6em; border-radius: 999px; border: 0; cursor: pointer; min-height: 44px; box-shadow: 0 8px 0 #93c5fd, 0 18px 40px rgba(2,10,50,.4); transition: transform .1s; }
+.draw-root .draw-btn:hover { background: #e0f2fe; }
+.draw-root .draw-btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #93c5fd; }
+.draw-root .draw-btn:disabled { opacity: .6; cursor: default; }
+.draw-root button:focus-visible, .draw-root a:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
+
+/* settings drawer */
+.draw-root .scrim { position: absolute; inset: 0; background: rgba(2,10,40,.45); z-index: 9; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.draw-root .scrim.open { opacity: 1; pointer-events: auto; }
+.draw-root .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); background: #fff; color: #0b1b4d; z-index: 10; transform: translateX(105%); transition: transform .25s; overflow: auto; padding: 18px; box-shadow: -20px 0 50px rgba(0,0,0,.35); display: grid; gap: 22px; align-content: start; }
+.draw-root .drawer.open { transform: none; }
+.draw-root .drawer .icon { background: #eef4ff; color: #0b1b4d; }
+.draw-root .drawer h2 { font: 800 26px var(--font-outfit); margin: 0; }
+.draw-root .drawer h3 { font: 800 20px var(--font-outfit); margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+.draw-root .field { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; margin-bottom: 8px; }
+.draw-root .field select { min-height: 44px; border-radius: 12px; background: #eef4ff; color: #0b1b4d; padding: 0 10px; border: 2px solid #d6e0f5; font-size: 16px; }
+.draw-root label.chk { display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 600; min-height: 44px; cursor: pointer; }
+.draw-root label.chk input { width: 20px; height: 20px; accent-color: #1d4ed8; }
+.draw-root .dlinks { display: grid; gap: 8px; }
+.draw-root .dlinks a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; background: #eef4ff; color: #0b1b4d; font-weight: 700; text-decoration: none; }
+
+@media (max-width: 700px) { .draw-root .controls { gap: 16px; } .draw-root .draw-btn { order: -1; width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .draw-root *, .draw-root *::before { animation: none !important; transition: none !important; } }
