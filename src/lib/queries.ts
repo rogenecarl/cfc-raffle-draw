@@ -1,4 +1,5 @@
 import { asc, eq } from "drizzle-orm";
+import { connection } from "next/server";
 import { db } from "./db";
 import { entries, raffles, winners } from "./schema";
 
@@ -9,6 +10,8 @@ let cachedId: string | null = null;
  * created on first use.
  */
 export async function getRaffleId() {
+  // Names and winners are live data: always read them per request, never at build time.
+  await connection();
   if (cachedId) return cachedId;
   const [first] = await db.select({ id: raffles.id }).from(raffles).orderBy(asc(raffles.createdAt)).limit(1);
   if (first) return (cachedId = first.id);
