@@ -11,6 +11,10 @@ type Phase = "idle" | "rolling" | "win";
 const PLACEHOLDER = "Ready to draw";
 const CONFETTI = ["#ffffff", "#7dd3fc", "#3b82f6", "#facc15", "#a5b4fc", "#e0f2fe"];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Tick length at the very end of a roll (matches the slow-down curve in roll()).
+const LAST_TICK = 40 + 480;
+// How long the winner's name holds before the celebration starts.
+const LANDING = 600;
 // Only picks which name flashes past during the animation. The real winner comes from the server.
 const anyIndex = (n: number) => Math.floor(Math.random() * n);
 
@@ -109,7 +113,7 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
     }
     const el = nameRef.current;
     const show = () => {
-      setName(remaining[anyIndex(remaining.length)], true);
+      setName(remaining[anyIndex(remaining.length)]);
       if (el && !reduceRef.current) { el.classList.remove("fadein"); void el.offsetWidth; el.classList.add("fadein"); }
     };
     show();
@@ -229,27 +233,43 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
 
   /* ---------- the roll ---------- */
   const roll = useCallback(async (request: Promise<DrawResult>, dur: number): Promise<DrawResult> => {
-    let result: DrawResult | null = null;
+    // The server picks (and saves) the winner as soon as Draw is pressed.
+    // The roll is only for show, and its last name is always that winner.
+    const answer: { r: DrawResult | null } = { r: null };
     const settled = request
       .catch((): DrawResult => ({ ok: false, error: "Could not reach the server. Check the connection and try again." }))
-      .then((r) => (result = r));
+      .then((r) => (answer.r = r));
     setPhase("rolling");
-    const pool = names.length ? names : ["…"];
+    // Only people who can still win flash past.
+    const pool = remaining.length ? remaining : ["…"];
     const el = nameRef.current;
+    const tick = (text: string, ms: number) => {
+      setName(text);
+      if (el) { el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick"); }
+      tone(200 + ms * 1.2, 0.03);
+    };
     if (!reduceRef.current) {
+      // The landing (the winner's name held for a moment) fits inside the chosen
+      // roll length, so "5s" means about 5 seconds from pressing Draw to the celebration.
+      const spin = Math.max(1000, dur - LANDING);
+      const start = performance.now();
       let t = 0, ms = 40;
       // Keep spinning until the time is up AND the server has answered.
-      while (t < dur || !result) {
-        setName(pool[anyIndex(pool.length)]);
-        if (el) { el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick"); }
-        tone(200 + ms * 1.2, 0.03);
+      while (t + ms <= spin || !answer.r) {
+        const winner = answer.r?.ok ? answer.r.winner.name : null;
+        let next = pool[anyIndex(pool.length)];
+        // Don't flash the winner early, so the landing is the first time it appears.
+        for (let i = 0; next === winner && pool.length > 1 && i < 5; i++) next = pool[anyIndex(pool.length)];
+        tick(next, ms);
         await wait(ms);
-        t += ms;
-        ms = 40 + Math.min(1, t / dur) ** 3 * 480;
+        t = performance.now() - start; // real time, since timers run a little late
+        ms = 40 + Math.min(1, t / spin) ** 3 * 480;
       }
     }
     const r = await settled;
     if (r.ok) {
+      // Final slow step lands on the real winner, then the celebration starts on that same name.
+      if (!reduceRef.current) { tick(r.winner.name, LAST_TICK); await wait(LANDING); }
       setName(r.winner.name);
       setPhase("win");
       fanfare();
@@ -261,7 +281,7 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
       setPhase("idle");
     }
     return r;
-  }, [names, setName, tone, fanfare, applause, announce, burst]);
+  }, [remaining, setName, tone, fanfare, applause, announce, burst]);
 
   const draw = useCallback(async () => {
     if (busyRef.current || eligible === 0) return;
