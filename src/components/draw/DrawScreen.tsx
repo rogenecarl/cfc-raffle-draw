@@ -27,8 +27,6 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
   const [label, setLabel] = useState<{ text: string; err?: boolean }>({ text: "" });
   const [drawer, setDrawer] = useState(false);
   const [duration, setDuration] = useState(5000);
-  const [sound, setSound] = useState(true);
-  const [voice, setVoice] = useState(true);
 
   const nameRef = useRef<HTMLDivElement>(null);
   const faceRef = useRef<HTMLDivElement>(null);
@@ -57,14 +55,12 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
       /* eslint-disable react-hooks/set-state-in-effect */
       const p = JSON.parse(localStorage.getItem("cfc-draw-prefs") || "{}");
       if (p.duration) setDuration(p.duration);
-      if (typeof p.sound === "boolean") setSound(p.sound);
-      if (typeof p.voice === "boolean") setVoice(p.voice);
       /* eslint-enable react-hooks/set-state-in-effect */
     } catch {}
   }, []);
   useEffect(() => {
-    try { localStorage.setItem("cfc-draw-prefs", JSON.stringify({ duration, sound, voice })); } catch {}
-  }, [duration, sound, voice]);
+    try { localStorage.setItem("cfc-draw-prefs", JSON.stringify({ duration })); } catch {}
+  }, [duration]);
 
   // Chrome loads its voice list lazily; ask early so it's ready for the first winner.
   useEffect(() => {
@@ -123,7 +119,6 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
 
   /* ---------- sound ---------- */
   const tone = useCallback((f: number, d: number, type: OscillatorType = "square", vol = 0.05) => {
-    if (!sound) return;
     try {
       const ac = (audioRef.current ??= new AudioContext());
       const o = ac.createOscillator(), g = ac.createGain();
@@ -133,14 +128,13 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
       o.connect(g).connect(ac.destination);
       o.start(); o.stop(ac.currentTime + d);
     } catch {}
-  }, [sound]);
+  }, []);
   const fanfare = useCallback(() => {
     [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => tone(f, 0.45, "triangle", 0.12), i * 110));
   }, [tone]);
 
   /** A crowd clapping: a few hundred short filtered noise bursts that swell, then fade. */
   const applause = useCallback(() => {
-    if (!sound) return;
     try {
       const ac = (audioRef.current ??= new AudioContext());
       let noise = noiseRef.current;
@@ -174,11 +168,11 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
         src.start(start, Math.random() * 0.18, 0.11);
       }
     } catch {}
-  }, [sound]);
+  }, []);
 
   /** Reads "Congratulations, <name>!" aloud with the device's built-in voice. */
   const announce = useCallback((name: string) => {
-    if (!voice || typeof speechSynthesis === "undefined") return;
+    if (typeof speechSynthesis === "undefined") return;
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(`Congratulations, ${name}!`);
@@ -189,7 +183,7 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
       u.pitch = 1.05;
       setTimeout(() => speechSynthesis.speak(u), 650); // after the fanfare's first notes
     } catch {}
-  }, [voice]);
+  }, []);
 
   /* ---------- confetti ---------- */
   useEffect(() => {
@@ -381,8 +375,6 @@ export default function DrawScreen({ names, initialWinners }: { names: string[];
               <option value={8000}>Long (8s)</option>
             </select>
           </div>
-          <label className="chk"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Sound effects and applause</label>
-          <label className="chk"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /> Say &quot;Congratulations&quot; and the winner&apos;s name</label>
           <p style={{ color: "#4a5a86", fontSize: 13, margin: "6px 0 0" }}>Shortcuts: Space or Enter to draw, F for full screen, S for settings.</p>
         </section>
 
