@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { MAX_ENTRIES, splitDuplicates } from "@/lib/names";
+import { cleanName, MAX_ENTRIES, nameKey, splitDuplicates } from "@/lib/names";
 import { getRaffleId } from "@/lib/queries";
 import { entries, winners } from "@/lib/schema";
 
@@ -59,6 +59,33 @@ export async function importEntries(names: string[]) {
   await db.batch(steps as [BatchItem<"pg">, ...BatchItem<"pg">[]]);
   refresh();
   return { added: fresh.length, duplicates };
+}
+
+export async function renameEntry(entryId: string, name: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  const rid = await getRaffleId();
+  const eid = id(entryId);
+  const clean = cleanName(typeof name === "string" ? name : "");
+  if (!clean) return { ok: false, error: "Name can't be empty." };
+
+  const all = await db.select({ id: entries.id, name: entries.name }).from(entries).where(eq(entries.raffleId, rid));
+  if (!all.some((e) => e.id === eid)) return { ok: false, error: "That name no longer exists." };
+  if (all.some((e) => e.id !== eid && nameKey(e.name) === nameKey(clean))) {
+    return { ok: false, error: `"${clean}" is already on the list.` };
+  }
+
+  try {
+    // Keep a winner's name in step with the corrected entry.
+    await db.batch([
+      db.update(entries).set({ name: clean }).where(and(eq(entries.id, eid), eq(entries.raffleId, rid))),
+      db.update(winners).set({ name: clean }).where(and(eq(winners.entryId, eid), eq(winners.raffleId, rid))),
+    ]);
+  } catch {
+    // The unique index caught a duplicate added at the same moment.
+    return { ok: false, error: `"${clean}" is already on the list.` };
+  }
+  refresh();
+  return { ok: true };
 }
 
 export async function removeEntry(entryId: string) {

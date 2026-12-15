@@ -13,17 +13,17 @@
 .draw-root .icon svg { width: 26px; height: 26px; }
 .draw-root .icon:hover { background: rgba(255,255,255,.22); }
 
-.draw-root .stage { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(18px, 4.5vh, 48px); padding: 64px 3vw 24px; text-align: center; }
-.draw-root h1 { font: 900 clamp(40px, 6.5vw, 104px)/1 var(--font-outfit), sans-serif; margin: 0; letter-spacing: -.02em; color: #fff; text-shadow: 0 .06em 0 #0a2470, 0 0 40px rgba(125,211,252,.45); }
+.draw-root .stage { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 4.5vh, 96px); padding: clamp(56px, 8vh, 140px) 3vw clamp(12px, 3vh, 64px); text-align: center; }
+.draw-root h1 { font: 900 clamp(28px, min(6.5vw, 9vh), 240px)/1 var(--font-outfit), sans-serif; margin: 0; letter-spacing: -.02em; color: #fff; text-shadow: 0 .06em 0 #0a2470, 0 0 40px rgba(125,211,252,.45); }
 .draw-root h1 span { color: #7dd3fc; }
 
-.draw-root .frame-wrap { width: min(96vw, 1700px); filter: drop-shadow(0 24px 40px rgba(2,10,50,.5)); }
+.draw-root .frame-wrap { width: min(96vw, 190vh); filter: drop-shadow(0 24px 40px rgba(2,10,50,.5)); }
 .draw-root .frame-wrap:has(.win) { filter: drop-shadow(0 0 40px rgba(125,211,252,.9)) drop-shadow(0 24px 40px rgba(2,10,50,.5)); }
-.draw-root .frame { position: relative; display: grid; height: clamp(190px, 38vh, 460px); --f: clamp(24px, 2.6vw, 44px); --r: clamp(18px, 2vw, 34px); --p: 2.4s; padding: var(--f); border-radius: var(--r); background: conic-gradient(from var(--a), #1e3a8a, #2563eb 15%, #7dd3fc 25%, #fff 28%, #7dd3fc 31%, #2563eb 42%, #1e3a8a 50%, #2563eb 65%, #7dd3fc 75%, #fff 78%, #7dd3fc 81%, #2563eb 92%, #1e3a8a); animation: d-rot 8s linear infinite; box-shadow: inset 0 0 0 3px rgba(255,255,255,.3), 0 12px 0 #0a1f6b; }
+.draw-root .frame { position: relative; display: grid; height: clamp(110px, 38vh, 1000px); --f: clamp(14px, min(2.6vw, 4vh), 96px); --r: clamp(12px, min(2vw, 3vh), 72px); --p: 2.4s; padding: var(--f); border-radius: var(--r); background: conic-gradient(from var(--a), #1e3a8a, #2563eb 15%, #7dd3fc 25%, #fff 28%, #7dd3fc 31%, #2563eb 42%, #1e3a8a 50%, #2563eb 65%, #7dd3fc 75%, #fff 78%, #7dd3fc 81%, #2563eb 92%, #1e3a8a); animation: d-rot 8s linear infinite; box-shadow: inset 0 0 0 3px rgba(255,255,255,.3), 0 12px 0 #0a1f6b; }
 .draw-root .frame.rolling { --p: .6s; animation-duration: 1.4s; }
 @keyframes d-rot { to { --a: 360deg; } }
 .draw-root .lights { position: absolute; inset: calc(var(--f) / 2); pointer-events: none; z-index: 1; }
-.draw-root .lights i { position: absolute; width: clamp(8px, .75vw, 13px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: #bfdbfe; opacity: .5; animation: d-chase var(--p) linear infinite; animation-delay: calc((6 - var(--d)) * var(--p) / -6); }
+.draw-root .lights i { position: absolute; width: clamp(6px, min(.75vw, 1.2vh), 28px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: #bfdbfe; opacity: .5; animation: d-chase var(--p) linear infinite; animation-delay: calc((6 - var(--d)) * var(--p) / -6); }
 @keyframes d-chase { 0%, 16% { opacity: 1; background: #fff; box-shadow: 0 0 10px 3px #7dd3fc; } 17%, 100% { opacity: .5; background: #bfdbfe; box-shadow: none; } }
 .draw-root .win .lights i { animation: d-flash .3s steps(1) infinite; animation-delay: 0s; }
 @keyframes d-flash { 50% { opacity: 1; background: #fff; box-shadow: 0 0 12px 4px #7dd3fc; } }
@@ -38,14 +38,14 @@
 @keyframes d-slide { from { transform: translateY(-40%); opacity: .25; } }
 .draw-root .win .name { color: #1d4ed8; animation: d-pop .7s cubic-bezier(.3,1.8,.5,1); }
 @keyframes d-pop { from { transform: scale(.5); } }
-.draw-root .label { position: absolute; top: clamp(8px, 2.2vh, 22px); left: 0; right: 0; font: 800 clamp(15px, 1.7vw, 28px) var(--font-outfit); color: #3b82f6; }
+.draw-root .label { position: absolute; top: clamp(8px, 2.2vh, 22px); left: 0; right: 0; font: 800 clamp(12px, min(1.7vw, 3vh), 60px) var(--font-outfit); color: #3b82f6; }
 .draw-root .label.err { color: #c8102e; }
 
-.draw-root .controls { display: flex; align-items: center; justify-content: center; gap: clamp(20px, 5vw, 90px); flex-wrap: wrap; width: min(96vw, 1700px); }
-.draw-root .stat { min-width: clamp(140px, 14vw, 240px); text-align: center; }
-.draw-root .stat b { display: block; font: 900 clamp(44px, 5.4vw, 96px)/1 var(--font-outfit); font-variant-numeric: tabular-nums; }
-.draw-root .stat span { font: 700 clamp(16px, 1.5vw, 26px) var(--font-outfit); color: #7dd3fc; }
-.draw-root .draw-btn { background: #fff; color: #1d4ed8; font: 900 clamp(26px, 2.6vw, 44px) var(--font-outfit); padding: .32em 2.6em; border-radius: 999px; border: 0; cursor: pointer; min-height: 44px; box-shadow: 0 8px 0 #93c5fd, 0 18px 40px rgba(2,10,50,.4); transition: transform .1s; }
+.draw-root .controls { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 5vw, 200px); flex-wrap: wrap; width: min(96vw, 190vh); }
+.draw-root .stat { min-width: clamp(120px, 14vw, 520px); text-align: center; }
+.draw-root .stat b { display: block; font: 900 clamp(28px, min(5.4vw, 9vh), 220px)/1 var(--font-outfit); font-variant-numeric: tabular-nums; }
+.draw-root .stat span { font: 700 clamp(12px, min(1.5vw, 2.6vh), 56px) var(--font-outfit); color: #7dd3fc; }
+.draw-root .draw-btn { background: #fff; color: #1d4ed8; font: 900 clamp(20px, min(2.6vw, 5vh), 96px) var(--font-outfit); padding: .32em 2.6em; border-radius: 999px; border: 0; cursor: pointer; min-height: 44px; box-shadow: 0 8px 0 #93c5fd, 0 18px 40px rgba(2,10,50,.4); transition: transform .1s; }
 .draw-root .draw-btn:hover { background: #e0f2fe; }
 .draw-root .draw-btn:active { transform: translateY(5px); box-shadow: 0 3px 0 #93c5fd; }
 .draw-root .draw-btn:disabled { opacity: .6; cursor: default; }
@@ -66,6 +66,8 @@
 .draw-root .dlinks { display: grid; gap: 8px; }
 .draw-root .dlinks a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; background: #eef4ff; color: #0b1b4d; font-weight: 700; text-decoration: none; }
 
+/* short screens, e.g. a phone held sideways */
+@media (max-height: 500px) { .draw-root .stage { padding-top: 12px; } }
 @media (max-width: 700px) { .draw-root .controls { gap: 16px; } .draw-root .draw-btn { order: -1; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .draw-root *, .draw-root *::before { animation: none !important; transition: none !important; } }
 

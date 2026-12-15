@@ -1,10 +1,10 @@
 "use client";
 
-import { Copy, Download, Ellipsis, Plus, RotateCcw, Search, Trash2, Upload } from "lucide-react";
+import { Check, Copy, Download, Ellipsis, Pencil, Plus, RotateCcw, Search, Trash2, Upload, X } from "lucide-react";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
-  clearEntries, importEntries, removeEntry, resetWinners, undoWinner,
+  clearEntries, importEntries, removeEntry, renameEntry, resetWinners, undoWinner,
 } from "@/app/actions";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -140,7 +140,7 @@ function NamesPanel({ entries }: { entries: Entry[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-48 flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
@@ -152,7 +152,7 @@ function NamesPanel({ entries }: { entries: Entry[] }) {
           />
         </div>
         <Button className="h-9" onClick={() => setImportOpen(true)}>
-          <Plus /> Import names
+          <Plus /> Import<span className="hidden sm:inline"> names</span>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="icon" className="size-9" aria-label="More actions" />}>
@@ -170,7 +170,7 @@ function NamesPanel({ entries }: { entries: Entry[] }) {
         {entries.length === 0 ? (
           <Empty
             title="No names yet"
-            text="Paste a list or upload a .txt or .csv file to get started."
+            text="Paste a list, or upload an Excel, .csv or .txt file to get started."
             action={<Button variant="outline" onClick={() => setImportOpen(true)}><Plus /> Import names</Button>}
           />
         ) : filtered.length === 0 ? (
@@ -181,27 +181,18 @@ function NamesPanel({ entries }: { entries: Entry[] }) {
               <TableRow>
                 <TableHead className="w-16 pl-4">#</TableHead>
                 <TableHead>Name</TableHead>
-                <TableHead className="w-14"><span className="sr-only">Actions</span></TableHead>
+                <TableHead className="w-24"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {shown.map((e) => (
-                <TableRow key={e.id}>
-                  <TableCell className="pl-4 tabular-nums text-muted-foreground">{position.get(e.id)}</TableCell>
-                  <TableCell className="font-medium whitespace-normal break-words">{e.name}</TableCell>
-                  <TableCell className="pr-3 text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={pending}
-                      aria-label={`Remove ${e.name}`}
-                      onClick={() => run(() => removeEntry(e.id), `Removed ${e.name}.`)}
-                      className="text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 />
-                    </Button>
-                  </TableCell>
-                </TableRow>
+                <NameRow
+                  key={e.id}
+                  entry={e}
+                  position={position.get(e.id) ?? 0}
+                  disabled={pending}
+                  onRemove={() => run(() => removeEntry(e.id), `Removed ${e.name}.`)}
+                />
               ))}
             </TableBody>
           </Table>
@@ -223,6 +214,80 @@ function NamesPanel({ entries }: { entries: Entry[] }) {
         onConfirm={() => run(() => clearEntries(), "All names cleared.")}
       />
     </div>
+  );
+}
+
+/** A row in the names table that can be renamed in place. */
+function NameRow({ entry, position, disabled, onRemove }: { entry: Entry; position: number; disabled: boolean; onRemove: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(entry.name);
+  const [saving, start] = useTransition();
+
+  function edit() {
+    setValue(entry.name);
+    setEditing(true);
+  }
+
+  function save() {
+    const next = value.replace(/\s+/g, " ").trim();
+    if (!next) { toast.error("Name can't be empty."); return; }
+    if (next === entry.name) { setEditing(false); return; }
+    start(async () => {
+      try {
+        const r = await renameEntry(entry.id, next);
+        if (!r.ok) { toast.error(r.error); return; }
+        toast.success(`Renamed to ${next}.`);
+        setEditing(false);
+      } catch {
+        toast.error("Something went wrong. Please try again.");
+      }
+    });
+  }
+
+  return (
+    <TableRow>
+      <TableCell className="pl-4 tabular-nums text-muted-foreground">{position}</TableCell>
+      <TableCell className="font-medium whitespace-normal break-words">
+        {editing ? (
+          <Input
+            value={value}
+            onChange={(ev) => setValue(ev.target.value)}
+            onKeyDown={(ev) => {
+              if (ev.key === "Enter") { ev.preventDefault(); save(); }
+              if (ev.key === "Escape") { ev.preventDefault(); setEditing(false); }
+            }}
+            maxLength={120}
+            autoFocus
+            disabled={saving}
+            aria-label={`New name for ${entry.name}`}
+            className="h-8 bg-background text-base sm:text-sm"
+          />
+        ) : (
+          entry.name
+        )}
+      </TableCell>
+      <TableCell className="pr-3 text-right whitespace-nowrap">
+        {editing ? (
+          <>
+            <Button variant="ghost" size="icon-sm" disabled={saving} aria-label="Save name" onClick={save}>
+              <Check />
+            </Button>
+            <Button variant="ghost" size="icon-sm" disabled={saving} aria-label="Cancel editing" onClick={() => setEditing(false)} className="text-muted-foreground">
+              <X />
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" size="icon-sm" disabled={disabled} aria-label={`Edit ${entry.name}`} onClick={edit} className="text-muted-foreground hover:text-foreground">
+              <Pencil />
+            </Button>
+            <Button variant="ghost" size="icon-sm" disabled={disabled} aria-label={`Remove ${entry.name}`} onClick={onRemove} className="text-muted-foreground hover:text-destructive">
+              <Trash2 />
+            </Button>
+          </>
+        )}
+      </TableCell>
+    </TableRow>
   );
 }
 
