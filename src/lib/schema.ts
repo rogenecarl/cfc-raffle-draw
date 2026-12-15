@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { bigserial, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const raffles = pgTable("raffles", {
@@ -18,7 +19,11 @@ export const entries = pgTable(
     seq: bigserial("seq", { mode: "number" }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("entries_raffle_idx").on(t.raffleId, t.seq)],
+  (t) => [
+    index("entries_raffle_idx").on(t.raffleId, t.seq),
+    // Each name only once per raffle, ignoring capitals.
+    uniqueIndex("entries_raffle_name_unique").on(t.raffleId, sql`lower(${t.name})`),
+  ],
 );
 
 export const winners = pgTable(

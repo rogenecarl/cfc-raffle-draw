@@ -1,27 +1,30 @@
 # CFC Raffle Draw
 
-A full-screen raffle draw for events with 100+ names. Organizers import names
-from any device; the draw screen picks winners on the server and saves them to
-Neon, so results survive refreshes and show up everywhere.
+A full-screen raffle draw for events with 100+ names. There is one raffle:
+organizers manage its names in the admin from any device, and the draw screen
+picks winners on the server and saves them to Neon, so results survive
+refreshes and show up everywhere.
 
 ## Pages
 
 | Path | Who | What |
 | --- | --- | --- |
-| `/login` | Organizers | Sign in with the admin password |
-| `/` | Organizers | List and create raffles |
-| `/raffles/[id]` | Organizers | Import names (paste, .txt, .csv), remove names, winners, CSV export |
-| `/draw/[id]` | Organizers | The full-screen draw (Space/Enter = draw, F = full screen, S = settings) |
-| `/results/[id]` | Anyone with the link | Live winners list for phones |
+| `/` | Public | The full-screen draw (Space/Enter = draw, F = full screen, S = settings) |
+| `/admin/login` | Organizers | Sign in with the admin password |
+| `/admin` | Organizers | Import names (paste, .txt, .csv), search, remove; winners with undo, reset, copy, CSV export |
+
+The draw is public on purpose: anyone who opens `/` can press Draw. Only
+organizers can change the names or undo and reset winners.
 
 ## How a draw works
 
 1. The Draw button calls the `drawWinner` Server Action.
 2. The server picks a random entry with `crypto.randomInt` and saves it in `winners`
    before the animation finishes.
-3. A person can only win once, even if their name was added more than once
-   (extra entries = extra tickets). A unique index on `winners.entry_id` blocks
-   double wins if two screens draw at the same moment.
+3. Every name is on the list once: imports skip duplicates (ignoring capitals and
+   extra spaces), and a unique index on `(raffle_id, lower(name))` enforces it.
+   A unique index on `winners.entry_id` blocks double wins if two screens draw
+   at the same moment.
 
 ## Local setup
 
@@ -49,4 +52,4 @@ Environment variables:
 ## Stack
 
 Next.js 16 (App Router, Server Actions, Cache Components) · Drizzle ORM ·
-Neon serverless Postgres · plain CSS.
+Neon serverless Postgres · Tailwind CSS + shadcn/ui (admin) · plain CSS (draw screen).

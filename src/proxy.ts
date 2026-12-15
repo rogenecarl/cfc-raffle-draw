@@ -1,13 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE, verifyToken } from "@/lib/auth";
 
-// Sends signed-out visitors straight to /login. Pages and Server Actions
-// still check the session themselves; this only avoids a flash of the page.
+// Sends signed-out visitors from /admin straight to the login page.
+// Pages and Server Actions still check the session themselves.
 export function proxy(request: NextRequest) {
-  if (verifyToken(request.cookies.get(COOKIE)?.value)) return NextResponse.next();
-  return NextResponse.redirect(new URL("/login", request.url));
+  const { pathname } = request.nextUrl;
+  const signedIn = verifyToken(request.cookies.get(COOKIE)?.value);
+  if (pathname === "/admin/login") {
+    return signedIn ? NextResponse.redirect(new URL("/admin", request.url)) : NextResponse.next();
+  }
+  if (signedIn) return NextResponse.next();
+  return NextResponse.redirect(new URL("/admin/login", request.url));
 }
 
 export const config = {
-  matcher: ["/", "/raffles/:path*", "/draw/:path*"],
+  matcher: ["/admin", "/admin/:path*"],
 };

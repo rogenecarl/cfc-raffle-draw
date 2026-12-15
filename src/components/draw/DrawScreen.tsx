@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { drawWinner, resetWinners, undoWinner, type DrawResult } from "@/app/actions";
+import { drawWinner, type DrawResult } from "@/app/actions";
 import "./draw.css";
 
 type Winner = { id: string; name: string };
@@ -16,16 +16,14 @@ const anyIndex = (n: number) => Math.floor(Math.random() * n);
 
 type Particle = { x: number; y: number; vx: number; vy: number; r: number; vr: number; w: number; h: number; c: string; life: number };
 
-export default function DrawScreen({ raffleId, names, initialWinners }: { raffleId: string; names: string[]; initialWinners: Winner[] }) {
+export default function DrawScreen({ names, initialWinners }: { names: string[]; initialWinners: Winner[] }) {
   const [winners, setWinners] = useState(initialWinners);
   const [phase, setPhase] = useState<Phase>("idle");
   const [busy, setBusy] = useState(false);
   const [label, setLabel] = useState<{ text: string; err?: boolean }>({ text: "" });
   const [drawer, setDrawer] = useState(false);
-  const [count, setCount] = useState(1);
   const [duration, setDuration] = useState(5000);
   const [sound, setSound] = useState(true);
-  const [confirmReset, setConfirmReset] = useState(false);
 
   const nameRef = useRef<HTMLDivElement>(null);
   const faceRef = useRef<HTMLDivElement>(null);
@@ -50,15 +48,14 @@ export default function DrawScreen({ raffleId, names, initialWinners }: { raffle
       // Saved settings can only be read after hydration, so they are applied here.
       /* eslint-disable react-hooks/set-state-in-effect */
       const p = JSON.parse(localStorage.getItem("cfc-draw-prefs") || "{}");
-      if (p.count) setCount(p.count);
       if (p.duration) setDuration(p.duration);
       if (typeof p.sound === "boolean") setSound(p.sound);
       /* eslint-enable react-hooks/set-state-in-effect */
     } catch {}
   }, []);
   useEffect(() => {
-    try { localStorage.setItem("cfc-draw-prefs", JSON.stringify({ count, duration, sound })); } catch {}
-  }, [count, duration, sound]);
+    try { localStorage.setItem("cfc-draw-prefs", JSON.stringify({ duration, sound })); } catch {}
+  }, [duration, sound]);
 
   /* ---------- name sizing + marquee lights ---------- */
   const setName = useCallback((text: string, placeholder = false) => {
@@ -188,23 +185,21 @@ export default function DrawScreen({ raffleId, names, initialWinners }: { raffle
     if (busyRef.current || eligible === 0) return;
     busyRef.current = true;
     setBusy(true);
-    const n = Math.min(count, eligible);
-    for (let k = 0; k < n; k++) {
-      setLabel({ text: n > 1 ? `Winner ${k + 1} of ${n}` : "" });
-      const res = await roll(drawWinner(raffleId), k === n - 1 ? duration : Math.max(2000, duration * 0.5));
-      if (!res.ok) { setLabel({ text: res.error, err: true }); break; }
+    setLabel({ text: "" });
+    const res = await roll(drawWinner(), duration);
+    if (res.ok) {
       setWinners((w) => [...w, res.winner]);
-      setLabel({ text: n > 1 ? `Winner ${k + 1} of ${n} · Congratulations!` : "Congratulations!" });
-      if (k < n - 1) await wait(2200);
+      setLabel({ text: "Congratulations!" });
+    } else {
+      setLabel({ text: res.error, err: true });
     }
     busyRef.current = false;
     setBusy(false);
-  }, [eligible, count, duration, roll, raffleId]);
+  }, [eligible, duration, roll]);
 
   /* ---------- drawer, full screen, keys ---------- */
   const openDrawer = useCallback((v: boolean) => {
     setDrawer(v);
-    setConfirmReset(false);
     if (v) setTimeout(() => closeRef.current?.focus(), 50);
   }, []);
 
@@ -228,34 +223,12 @@ export default function DrawScreen({ raffleId, names, initialWinners }: { raffle
     return () => removeEventListener("keydown", onKey);
   }, [draw, drawer, fullscreen, openDrawer]);
 
-  async function undo(w: Winner) {
-    if (busyRef.current) return;
-    await undoWinner(raffleId, w.id);
-    setWinners((list) => list.filter((x) => x.id !== w.id));
-  }
-
-  async function reset() {
-    if (busyRef.current) return;
-    if (!confirmReset) { setConfirmReset(true); return; }
-    await resetWinners(raffleId);
-    setWinners([]);
-    setConfirmReset(false);
-    setPhase("idle");
-    setLabel({ text: "" });
-    setName(PLACEHOLDER, true);
-  }
-
   return (
     <div className={`draw-root${phase === "rolling" ? " is-rolling" : ""}`}>
       <div className="dots" />
       <div className="beam" />
       <canvas ref={canvasRef} />
 
-      <div className="top top-left">
-        <Link href={`/raffles/${raffleId}`} aria-label="Back to raffle" title="Back to raffle">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-        </Link>
-      </div>
       <div className="top">
         <button className="icon" onClick={fullscreen} aria-label="Full screen" title="Full screen (F)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
@@ -277,7 +250,7 @@ export default function DrawScreen({ raffleId, names, initialWinners }: { raffle
           </div>
         </div>
         <div className="controls">
-          <div className="stat"><b>{names.length.toLocaleString()}</b><span>Total names</span></div>
+          <div className="stat"><b>{eligible.toLocaleString()}</b><span>Total names remaining</span></div>
           <button className="draw-btn" onClick={draw} disabled={busy || eligible === 0}>
             {eligible === 0 && !busy ? (names.length ? "All drawn" : "No names") : "Draw"}
           </button>
@@ -297,12 +270,6 @@ export default function DrawScreen({ raffleId, names, initialWinners }: { raffle
         <section>
           <h3>Options</h3>
           <div className="field">
-            <label htmlFor="count">Winners per draw</label>
-            <select id="count" value={count} onChange={(e) => setCount(+e.target.value)}>
-              {[1, 3, 5, 10].map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </div>
-          <div className="field">
             <label htmlFor="dur">Roll length</label>
             <select id="dur" value={duration} onChange={(e) => setDuration(+e.target.value)}>
               <option value={3000}>Short (3s)</option>
@@ -315,22 +282,13 @@ export default function DrawScreen({ raffleId, names, initialWinners }: { raffle
         </section>
 
         <section>
-          <h3>
-            Winners
-            {winners.length > 0 && (
-              <button onClick={reset} onBlur={() => setConfirmReset(false)} disabled={busy}
-                style={{ minHeight: 36, borderRadius: 10, border: "2px solid #d6e0f5", background: confirmReset ? "#c8102e" : "#eef4ff", color: confirmReset ? "#fff" : "#c8102e", fontWeight: 700, fontSize: 14, padding: "0 12px", cursor: "pointer" }}>
-                {confirmReset ? "Click to confirm" : "Reset"}
-              </button>
-            )}
-          </h3>
+          <h3>Winners</h3>
           {winners.length ? (
             <ol className="list">
               {winners.map((w, i) => (
                 <li key={w.id}>
                   <span className="num">{i + 1}</span>
                   <em>{w.name}</em>
-                  <button className="x" disabled={busy} onClick={() => undo(w)} aria-label={`Return ${w.name} to the draw`}>Undo</button>
                 </li>
               ))}
             </ol>
@@ -338,8 +296,7 @@ export default function DrawScreen({ raffleId, names, initialWinners }: { raffle
         </section>
 
         <section className="dlinks">
-          <Link href={`/raffles/${raffleId}`}>Manage names</Link>
-          <Link href={`/results/${raffleId}`} target="_blank">Public results page ↗</Link>
+          <Link href="/admin">Admin: manage names and winners</Link>
         </section>
       </aside>
     </div>

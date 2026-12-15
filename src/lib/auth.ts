@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 export const COOKIE = "cfc_admin";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -50,10 +51,11 @@ export function verifyToken(token: string | undefined) {
 }
 
 export async function isAdmin() {
+  await connection(); // the expiry check reads the clock, so wait for a real request
   return verifyToken((await cookies()).get(COOKIE)?.value);
 }
 
 /** Use at the top of every admin page and Server Action. */
 export async function requireAdmin() {
-  if (!(await isAdmin())) redirect("/login");
+  if (!(await isAdmin())) redirect("/admin/login");
 }

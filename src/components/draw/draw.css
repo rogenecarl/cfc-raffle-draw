@@ -68,3 +68,10 @@
 
 @media (max-width: 700px) { .draw-root .controls { gap: 16px; } .draw-root .draw-btn { order: -1; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .draw-root *, .draw-root *::before { animation: none !important; transition: none !important; } }
+
+/* winners list in the drawer */
+.draw-root .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.draw-root .list li { display: flex; gap: 10px; align-items: center; background: #eef4ff; border-radius: 10px; padding: 8px 10px; font-weight: 700; }
+.draw-root .list .num { background: #1d4ed8; color: #fff; border-radius: 8px; min-width: 30px; text-align: center; font-weight: 800; font-size: 14px; line-height: 26px; }
+.draw-root .list em { flex: 1; font-style: normal; overflow-wrap: anywhere; }
+.draw-root .empty { color: #4a5a86; margin: 4px 0 0; }
